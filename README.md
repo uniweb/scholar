@@ -13,7 +13,7 @@ pnpm add @uniweb/scholar
 ## Features
 
 - **Numbered Equations** - Cross-referenceable display equations
-- **Bibliography** - Format references in APA, MLA, Chicago, and IEEE styles
+- **Bibliography** - Format references in APA, MLA, Chicago, IEEE, Harvard and Vancouver, from a publication record as stored or from BibTeX
 - **Citations** - Track inline citations with automatic bibliography generation
 - **BibTeX** - Parse and export BibTeX format
 - **UI Components** - Ready-to-use citation buttons, author lists, and DOI links
@@ -37,22 +37,21 @@ import { Equation, EquationRef, EquationProvider } from '@uniweb/scholar/math'
 
 ```jsx
 import { CitationProvider, Citation, Bibliography } from '@uniweb/scholar/citations'
+import apa from '@uniweb/scholar/styles/apa'
 
 const references = [
   {
     id: 'smith2024',
     type: 'article',
-    authors: [{ family: 'Smith', given: 'John' }],
-    title: 'A Study of Something Important',
-    journal: 'Journal of Studies',
-    year: 2024,
-    volume: '10',
-    pages: '1-15',
-    doi: '10.1234/example'
-  }
+    title: 'A study of something important',
+    authors: [{ name: 'John Smith' }],
+    venue: { name: 'Journal of Studies', volume: '10', pages: '1-15' },
+    date: '2024',
+    doi: '10.1234/example',
+  },
 ]
 
-<CitationProvider references={references} style="apa">
+<CitationProvider references={references} style={apa}>
   <p>
     Recent research <Citation id="smith2024" /> has shown significant progress.
   </p>
@@ -67,6 +66,7 @@ const references = [
 
 ```jsx
 import { CitationProvider, Citation, Bibliography } from '@uniweb/scholar/citations'
+import apa from '@uniweb/scholar/styles/apa'
 
 const bibtex = `
 @article{smith2024,
@@ -80,7 +80,7 @@ const bibtex = `
 }
 `
 
-<CitationProvider references={bibtex} style="apa">
+<CitationProvider references={bibtex} style={apa}>
   <p>Research shows <Citation id="smith2024" /> that...</p>
   <Bibliography />
 </CitationProvider>
@@ -152,7 +152,7 @@ Manages citation state for a document.
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `references` | `Array\|string` | - | Reference objects or BibTeX string |
-| `style` | `string` | `'apa'` | Citation style |
+| `style` | `Object` | - | The style to cite in, such as `apa` from `@uniweb/scholar/styles/apa` |
 | `children` | `ReactNode` | - | Document content |
 
 #### `<Citation>`
@@ -183,18 +183,23 @@ Renders the list of cited references.
 
 #### `formatReference(publication, options)`
 
-Format a reference in a specific style.
+Format a reference in a style: a publication in any of the shapes under
+[What a Reference Can Be](#what-a-reference-can-be), in the style itself
+([Citation Styles](#citation-styles)).
 
 ```js
 import { formatReference } from '@uniweb/scholar/bibliography'
+import apa from '@uniweb/scholar/styles/apa'
 
 const ref = formatReference({
   type: 'article',
-  authors: [{ family: 'Smith', given: 'John' }],
-  title: 'A Study',
-  journal: 'Journal',
-  year: 2024
-}, { style: 'apa' })
+  title: 'A study of something',
+  authors: [{ name: 'John Smith' }],
+  venue: { name: 'Journal of Studies', volume: '10', pages: '1-10' },
+  date: '2024',
+}, { style: apa })
+
+ref.text // "Smith, J. (2024). A study of something. Journal of Studies, 10, 1–10."
 ```
 
 A style prints words of its own: "and", "et al.", "vol.", "pp.", month names, quotation marks.
@@ -202,9 +207,10 @@ They are English unless you pass a locale pack from
 [`@citestyle/locales`](https://www.npmjs.com/package/@citestyle/locales), one per CSL language:
 
 ```js
+import mla from '@uniweb/scholar/styles/mla'
 import fr from '@citestyle/locales/fr-FR'
 
-formatReference(pub, { style: 'mla', locale: fr })
+formatReference(pub, { style: mla, locale: fr })
 // … « Bridging Human Expertise and AI ». …, vol. 12, nᵒ 8, mars 2023, p. 78‑89.
 ```
 
@@ -214,6 +220,7 @@ with no pack keeps the style's English words.
 
 ```jsx
 import { useWebsite } from '@uniweb/kit'
+import apa from '@uniweb/scholar/styles/apa'
 import fr from '@citestyle/locales/fr-FR'
 import de from '@citestyle/locales/de-DE'
 
@@ -222,7 +229,7 @@ const PACKS = { fr, de }
 function Reference({ pub }) {
   const { website } = useWebsite()
   const locale = PACKS[website.getActiveLocale()?.split('-')[0]]
-  return <p>{formatReference(pub, { style: 'apa', locale }).text}</p>
+  return <p>{formatReference(pub, { style: apa, locale }).text}</p>
 }
 ```
 
@@ -241,27 +248,33 @@ const bibtex = exportBibtex(publication)
 
 #### `<CiteButton>`
 
-Dropdown button to copy citations in various formats.
+Dropdown button to copy citations in various formats. Its menu offers what `styles` lists, in
+order: each style itself, and `'bibtex'` for the entry as BibTeX.
 
 ```jsx
 import { CiteButton } from '@uniweb/scholar/components'
+import apa from '@uniweb/scholar/styles/apa'
+import mla from '@uniweb/scholar/styles/mla'
 
 <CiteButton
   publication={pub}
-  styles={['apa', 'mla', 'bibtex']}
+  styles={[apa, mla, 'bibtex']}
 />
 ```
 
 Its words are props, so a site in any language can give its own: `label` names the button
-(`Cite` when not given), `styleLabels` names the menu's entries by style id (scholar's names, such
-as `APA (7th ed.)`, for any it leaves out), and `copiedLabel` is what an entry says once its citation
+(`Cite` when not given), `styleLabels` names the menu's entries by style name (each style's own
+label, such as `APA (7th ed.)`, for any it leaves out), and `copiedLabel` is what an entry says once its citation
 is copied (✓ and the entry's name when not given). Its colours are the theme's tokens, so it
 follows the section it sits in.
 
 ```jsx
+import chicago from '@uniweb/scholar/styles/chicago'
+import fr from '@citestyle/locales/fr-FR'
+
 <CiteButton
   publication={pub}
-  styles={['apa', 'chicago', 'bibtex']}
+  styles={[apa, chicago, 'bibtex']}
   label="Citer"
   styleLabels={{ apa: 'APA (7e éd.)', chicago: 'Chicago (auteur-date)' }}
   copiedLabel="Copié ✓"
@@ -297,6 +310,9 @@ import { AuthorList } from '@uniweb/scholar/components'
 />
 ```
 
+`style` says how the names are written, as `apa`, `mla` or `chicago` does, by its name or as the
+style itself.
+
 #### `<DoiLink>`
 
 DOI with automatic link.
@@ -309,12 +325,36 @@ import { DoiLink } from '@uniweb/scholar/components'
 
 ## Citation Styles
 
-| Style | Description |
-|-------|-------------|
-| `apa` | APA 7th Edition |
-| `mla` | MLA 9th Edition |
-| `chicago` | Chicago Author-Date |
-| `ieee` | IEEE (numeric) |
+A style is passed as itself, imported from its own path, so a foundation carries the styles it
+imports and no others:
+
+```js
+import apa from '@uniweb/scholar/styles/apa'
+
+formatReference(publication, { style: apa })
+```
+
+A foundation whose authors choose the style, such as with a section's parameter, imports all six
+and takes one by name. `getAvailableStyles()`, from the same path, lists each style's name and
+label for a picker.
+
+```js
+import { styles } from '@uniweb/scholar/styles'
+
+formatReference(publication, { style: styles[params.citationStyle] })
+```
+
+| Style | Import | Name | Gzipped, alone |
+|-------|--------|------|----------------|
+| APA 7th edition | `@uniweb/scholar/styles/apa` | `apa` | 20 KB |
+| MLA 9th edition | `@uniweb/scholar/styles/mla` | `mla` | 14 KB |
+| Chicago author-date | `@uniweb/scholar/styles/chicago` | `chicago` | 28 KB |
+| IEEE | `@uniweb/scholar/styles/ieee` | `ieee` | 11 KB |
+| Harvard (Cite Them Right) | `@uniweb/scholar/styles/harvard` | `harvard` | 10 KB |
+| Vancouver (NLM) | `@uniweb/scholar/styles/vancouver` | `vancouver` | 9 KB |
+
+The styles share part of their code, so all six together come to about 60 KB gzipped. Any style
+compiled by `@citestyle` is passed the same way.
 
 ## What a Reference Can Be
 
@@ -378,14 +418,18 @@ as it is.
 
 ## Bundle Size
 
-Scholar ships no math renderer — MathML is pre-compiled upstream and rendered natively by the browser. Approximate subpath sizes:
+A foundation carries what it imports. Scholar ships no math renderer: MathML is compiled upstream
+and rendered natively by the browser. Measured minified and gzipped, with React left out:
 
-| Module | Size |
-|--------|------|
-| bibliography (formatters, parsers) | ~15KB |
-| math (numbered equations, refs)    | ~5KB  |
-| citations                          | ~10KB |
-| components                         | ~8KB  |
+| What a foundation imports | Gzipped |
+|---------------------------|---------|
+| `formatReference` and the readers, without a style | 2 KB |
+| `formatReference` with APA | 21 KB |
+| `formatReference` with all six styles | 60 KB |
+| `CitationProvider`, `Citation`, `Bibliography`, without a style | 8 KB |
+| `CiteButton`, `BibtexBlock`, `AuthorList`, `DoiLink`, without a style | 6 KB |
+| `parseBibtex`, `exportBibtex` | 5 KB |
+| `Equation`, `EquationRef` | 1 KB |
 
 ## License
 

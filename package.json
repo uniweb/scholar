@@ -8,7 +8,9 @@
     "./math": "./src/math/index.js",
     "./bibliography": "./src/bibliography/index.js",
     "./citations": "./src/citations/index.js",
-    "./components": "./src/components/index.js"
+    "./components": "./src/components/index.js",
+    "./styles": "./src/styles/index.js",
+    "./styles/*": "./src/styles/*.js"
   },
   "files": [
     "src"

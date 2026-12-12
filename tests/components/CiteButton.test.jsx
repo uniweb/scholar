@@ -10,6 +10,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, within } from '@testing-library/react'
 import React from 'react'
 import { CiteButton } from '../../src/components/CiteButton.jsx'
+import apa from '../../src/styles/apa.js'
+import mla from '../../src/styles/mla.js'
+import chicago from '../../src/styles/chicago.js'
 
 const publication = {
   type: 'article',
@@ -19,7 +22,7 @@ const publication = {
   year: 2024,
 }
 
-const STYLES = ['apa', 'mla', 'chicago', 'bibtex']
+const STYLES = [apa, mla, chicago, 'bibtex']
 
 /** The menu's entries, in order, once the button opens it. */
 function open(ui) {

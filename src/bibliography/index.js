@@ -10,8 +10,6 @@
 // Formatters — citestyle-powered
 export {
   formatReference,
-  getAvailableStyles,
-  compiledStyles,
 } from './formatters/index.js'
 
 // Parsers — delegated to @citestyle/bibtex

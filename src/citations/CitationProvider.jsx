@@ -11,7 +11,7 @@
 import React, { createContext, useContext, useMemo, useCallback } from 'react'
 import { createRegistry } from '@citestyle/registry'
 import { parseBibtex } from '../bibliography/parsers/index.js'
-import { compiledStyles } from '../bibliography/formatters/index.js'
+import { isStyle, styleRefused } from '../bibliography/formatters/index.js'
 import { toCslJson } from '../bibliography/normalize.js'
 
 /**
@@ -28,7 +28,7 @@ export const CitationContext = createContext(null)
  *   getBibliography: Function,
  *   getReference: Function,
  *   references: Array,
- *   style: string,
+ *   style: Object,
  *   styleMeta: Object
  * }}
  */
@@ -73,21 +73,18 @@ function normalizeReferences(references) {
  *
  * @param {Object} props
  * @param {Array|string} props.references - Array of publications (Scholar or CSL-JSON) or BibTeX string
- * @param {string} [props.style='apa'] - Citation style name
+ * @param {Object} props.style - The style to cite in, such as `apa` from
+ *   `@uniweb/scholar/styles/apa`
  * @param {React.ReactNode} props.children
  *
  * @example
- * <CitationProvider references={pubs} style="apa">
+ * <CitationProvider references={pubs} style={apa}>
  *   <p>According to <Citation id="smith2024" />, this is true.</p>
  *   <Bibliography />
  * </CitationProvider>
  */
-export function CitationProvider({ references, style = 'apa', children }) {
-  // Resolve compiled style
-  const compiled = useMemo(
-    () => compiledStyles[style.toLowerCase()] || compiledStyles.apa,
-    [style]
-  )
+export function CitationProvider({ references, style, children }) {
+  if (!isStyle(style)) throw styleRefused('CitationProvider', style)
 
   // Normalize all references to CSL-JSON
   const cslItems = useMemo(
@@ -97,12 +94,12 @@ export function CitationProvider({ references, style = 'apa', children }) {
 
   // Create registry — handles disambiguation, sorting, numbering
   const registry = useMemo(() => {
-    const reg = createRegistry(compiled)
+    const reg = createRegistry(style)
     if (cslItems.length) {
       reg.addItems(cslItems)
     }
     return reg
-  }, [compiled, cslItems])
+  }, [style, cslItems])
 
   // Convenience: format an inline citation cluster
   const cite = useCallback(
@@ -130,9 +127,9 @@ export function CitationProvider({ references, style = 'apa', children }) {
       getReference,
       references: cslItems,
       style,
-      styleMeta: compiled.meta,
+      styleMeta: style.meta,
     }),
-    [registry, cite, getBibliography, getReference, cslItems, style, compiled]
+    [registry, cite, getBibliography, getReference, cslItems, style]
   )
 
   return (

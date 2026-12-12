@@ -21,7 +21,6 @@ export { Equation, EquationRef } from './math/index.js'
 // Bibliography — formatting, parsing, normalization
 export {
   formatReference,
-  getAvailableStyles,
   parseBibtex,
   exportBibtex,
   toCslJson,

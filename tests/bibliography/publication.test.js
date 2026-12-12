@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { toCslJson } from '../../src/bibliography/normalize.js'
 import { formatReference } from '../../src/bibliography/formatters/index.js'
+import apa from '../../src/styles/apa.js'
 
 // A publication record as a section receives it (`@std/publication`): each author by name, where
 // the work appeared in `venue`, its date as written. Scholar formats it as it is, so a foundation
@@ -22,7 +23,7 @@ const paper = {
 
 describe('a publication record as stored', () => {
   it('is cited with its authors and where it appeared', () => {
-    expect(formatReference(paper, { style: 'apa' }).text).toBe(
+    expect(formatReference(paper, { style: apa }).text).toBe(
       'Miller, E., & Costa, A. (2021). Measuring recovery after stroke. Proceedings of the Rehabilitation Conference, 45–52. https://doi.org/10.1234/rc.2021.45'
     )
   })
@@ -98,13 +99,13 @@ describe('a name as written', () => {
 
   it('cites a book’s author with the particle first', () => {
     const book = { type: 'book', title: 'Rivers of the north', authors: [{ name: 'Sarah van der Berg' }], venue: { name: 'Northfield University Press', type: 'book' }, date: '2019-04-02' }
-    expect(formatReference(book, { style: 'apa' }).text).toBe('van der Berg, S. (2019). Rivers of the north. Northfield University Press.')
+    expect(formatReference(book, { style: apa }).text).toBe('van der Berg, S. (2019). Rivers of the north. Northfield University Press.')
   })
 })
 
 describe('scholar’s own shape', () => {
   it('is read as before', () => {
     const pub = { type: 'article', authors: [{ family: 'Smith', given: 'John' }], title: 'A Study', journal: 'Journal', year: 2024 }
-    expect(formatReference(pub, { style: 'apa' }).text).toBe('Smith, J. (2024). A Study. Journal.')
+    expect(formatReference(pub, { style: apa }).text).toBe('Smith, J. (2024). A Study. Journal.')
   })
 })

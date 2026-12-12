@@ -8,27 +8,28 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react'
-import { formatReference, getAvailableStyles } from '../bibliography/formatters/index.js'
+import { formatReference, isStyle, styleRefused } from '../bibliography/formatters/index.js'
 import { exportBibtex } from '../bibliography/parsers/index.js'
 
 /**
  * CiteButton - Copy citation dropdown
  *
  * @param {Object} props
- * @param {Object} props.publication - Publication data (Scholar or CSL-JSON)
- * @param {Array<string>} [props.styles] - Style names to show (defaults to all + bibtex)
+ * @param {Object} props.publication - The publication, in any shape `formatReference` reads
+ * @param {Array<Object|string>} props.styles - What its menu offers, in order: each style itself
+ *   (such as `apa` from `@uniweb/scholar/styles/apa`), and `'bibtex'` for the entry as BibTeX
  * @param {string} [props.label='Cite'] - Button label
  * @param {string} [props.copiedLabel] - What a style's entry says once its citation is copied.
  *   Without one it says ✓ and the style's name, so the button brings no words of its own there.
  * @param {Object<string, string>} [props.styleLabels] - What each style's entry is called, by
- *   style id (`{ apa: 'APA', chicago: 'Chicago (auteur-date)' }`), so a site can name them in
- *   its own language. A style it leaves out keeps scholar's name, such as "APA (7th ed.)".
+ *   style name (`{ apa: 'APA', chicago: 'Chicago (auteur-date)' }`), so a site can name them in
+ *   its own language. A style it leaves out keeps its own label, such as "APA (7th ed.)".
  * @param {Object} [props.locale] - A locale pack from `@citestyle/locales` for the citations it
  *   copies, so they read in the page's language; see `formatReference`.
  * @param {string} [props.className] - Additional CSS classes
  *
  * @example
- * <CiteButton publication={myPublication} styles={['apa', 'mla', 'bibtex']} />
+ * <CiteButton publication={myPublication} styles={[apa, mla, 'bibtex']} />
  */
 export function CiteButton({
   publication,
@@ -40,20 +41,22 @@ export function CiteButton({
   className,
   ...props
 }) {
+  // What its menu offers: each style, by its name, with the caller's label or its own
+  if (!Array.isArray(styles) || !styles.length) {
+    throw new Error(
+      "CiteButton takes the styles it offers, such as styles={[apa, mla, 'bibtex']} with apa from '@uniweb/scholar/styles/apa'."
+    )
+  }
+  const offered = styles.map((entry) => {
+    if (entry === 'bibtex') return { id: 'bibtex', label: names?.bibtex || 'BibTeX' }
+    if (!isStyle(entry)) throw styleRefused('CiteButton', entry)
+    const id = entry.name || entry.meta?.id
+    return { id, style: entry, label: names?.[id] || entry.label || entry.meta?.title || id }
+  })
+
   const [isOpen, setIsOpen] = useState(false)
   const [copied, setCopied] = useState(null)
   const dropdownRef = useRef(null)
-
-  // Default: all available citation styles + bibtex
-  const availableStyles = getAvailableStyles()
-  const styleIds = styles || [...availableStyles.map((s) => s.id), 'bibtex']
-
-  // Each style's name: the caller's, else scholar's
-  const styleLabels = {
-    ...Object.fromEntries(availableStyles.map((s) => [s.id, s.label])),
-    bibtex: 'BibTeX',
-    ...names,
-  }
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -73,13 +76,13 @@ export function CiteButton({
    * Copy citation to clipboard.
    * For citation styles, copies both plain text and rich HTML.
    */
-  async function copyToClipboard(style) {
+  async function copyToClipboard(offer) {
     try {
-      if (style === 'bibtex') {
+      if (!offer.style) {
         const text = exportBibtex(publication)
         await navigator.clipboard.writeText(text)
       } else {
-        const entry = formatReference(publication, { style, locale })
+        const entry = formatReference(publication, { style: offer.style, locale })
 
         // Try rich-text copy (HTML + plain text) for formatting in Word/Docs
         if (typeof ClipboardItem !== 'undefined') {
@@ -98,7 +101,7 @@ export function CiteButton({
         }
       }
 
-      setCopied(style)
+      setCopied(offer.id)
       setTimeout(() => setCopied(null), 2000)
     } catch (err) {
       console.error('Failed to copy:', err)
@@ -178,37 +181,35 @@ export function CiteButton({
             padding: '0.25rem',
           }}
         >
-          {styleIds.map((style) => (
+          {offered.map((offer) => (
             <button
-              key={style}
+              key={offer.id}
               type="button"
-              onClick={() => copyToClipboard(style)}
+              onClick={() => copyToClipboard(offer)}
               style={{
                 display: 'block',
                 width: '100%',
                 padding: '0.375rem 0.625rem',
                 fontSize: '0.8125rem',
                 textAlign: 'left',
-                color: copied === style ? 'var(--success, #059669)' : 'var(--body, #374151)',
-                backgroundColor: copied === style ? 'var(--success-subtle, #ecfdf5)' : 'transparent',
+                color: copied === offer.id ? 'var(--success, #059669)' : 'var(--body, #374151)',
+                backgroundColor: copied === offer.id ? 'var(--success-subtle, #ecfdf5)' : 'transparent',
                 border: 'none',
                 borderRadius: '0.25rem',
                 cursor: 'pointer',
               }}
               onMouseEnter={(e) => {
-                if (copied !== style) {
+                if (copied !== offer.id) {
                   e.target.style.backgroundColor = 'var(--card, #f3f4f6)'
                 }
               }}
               onMouseLeave={(e) => {
-                if (copied !== style) {
+                if (copied !== offer.id) {
                   e.target.style.backgroundColor = 'transparent'
                 }
               }}
             >
-              {copied === style
-                ? copiedLabel || `✓ ${styleLabels[style] || style.toUpperCase()}`
-                : styleLabels[style] || style.toUpperCase()}
+              {copied === offer.id ? copiedLabel || `✓ ${offer.label}` : offer.label}
             </button>
           ))}
         </div>

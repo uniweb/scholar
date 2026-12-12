@@ -35,11 +35,12 @@ function formatName(author, invertFirst = false) {
  *
  * @param {Array} authors - Author objects
  * @param {Object} options
- * @param {string} [options.style='apa']
+ * @param {string|Object} [options.style='apa'] - A style's name, or the style itself
  * @returns {string}
  */
-function formatAuthorsText(authors, { style = 'apa' } = {}) {
+function formatAuthorsText(authors, { style: given = 'apa' } = {}) {
   if (!authors?.length) return ''
+  const style = typeof given === 'string' ? given : given?.name
 
   const useAmpersand = style === 'apa'
   const invertFirst = style === 'apa' || style === 'chicago' || style === 'mla'
@@ -65,7 +66,8 @@ function formatAuthorsText(authors, { style = 'apa' } = {}) {
  *
  * @param {Object} props
  * @param {Array|string} props.authors - Authors array or string
- * @param {string} [props.style='apa'] - Formatting style
+ * @param {string|Object} [props.style='apa'] - How names are written: a style's name ('apa',
+ *   'mla', 'chicago'), or the style itself
  * @param {boolean} [props.showOrcid=true] - Show ORCID links if available
  * @param {string} [props.separator=', '] - Separator between authors
  * @param {string} [props.className] - Additional CSS classes
@@ -75,12 +77,14 @@ function formatAuthorsText(authors, { style = 'apa' } = {}) {
  */
 export function AuthorList({
   authors,
-  style = 'apa',
+  style: given = 'apa',
   showOrcid = true,
   separator = ', ',
   className,
   ...props
 }) {
+  const style = typeof given === 'string' ? given : given?.name
+
   // String authors — just display
   if (typeof authors === 'string') {
     return (
