@@ -316,7 +316,40 @@ import { DoiLink } from '@uniweb/scholar/components'
 | `chicago` | Chicago Author-Date |
 | `ieee` | IEEE (numeric) |
 
-## Reference Object Structure
+## What a Reference Can Be
+
+The formatters, `CitationProvider` and `CiteButton` take a publication in any of three shapes.
+
+**A publication record**, as a section receives one of `@std/publication`'s records: each author
+by `name`, where the work appeared in `venue`, and its kind in `type`, else the venue's.
+
+```js
+{
+  title: 'Measuring recovery after stroke',
+  type: 'paper',              // article, paper, poster, chapter, preprint, book, thesis, report
+  authors: [{ name: 'Ethan Miller' }, { name: 'Ana Costa' }],
+  venue: {
+    name: 'Proceedings of the Rehabilitation Conference',
+    type: 'conference',       // journal, conference, book, preprint, thesis, report
+    volume: '3',
+    issue: '1',
+    pages: '45–52',
+    publisher: 'Academic Press',
+  },
+  date: '2021-06-14',         // or 2021-06, or 2021
+  doi: '10.1234/rc.2021.45',  // or its address
+  url: 'https://example.org/paper',
+  isbn: '978-0-00-000000-0',
+}
+```
+
+A name ends with its family name, particles included ("Sarah van der Berg" is family name "van der
+Berg"), unless a comma comes first ("Chen, Sarah"). The venue's name is the publisher of a book, a
+thesis or a report, and what the work appeared in for the others. The whole date goes to the style,
+which prints as much of it as it uses: APA gives a journal article its year, MLA and IEEE its month
+too.
+
+**Scholar's own shape**, with BibTeX's field names:
 
 ```js
 {
@@ -339,6 +372,9 @@ import { DoiLink } from '@uniweb/scholar/components'
   keywords: ['keyword1', 'keyword2']
 }
 ```
+
+**CSL-JSON**, the shape the styles format (`author`, `container-title`, `issued`), passed through
+as it is.
 
 ## Bundle Size
 

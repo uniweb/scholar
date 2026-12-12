@@ -11,6 +11,11 @@
 const TYPE_TO_CSL = {
   article: 'article-journal',
   journal: 'article-journal',
+  // A stored publication's kinds (`@std/publication`): a paper and a poster appear in a
+  // conference's proceedings, and a preprint is cited as an article in its server's name.
+  paper: 'paper-conference',
+  poster: 'paper-conference',
+  preprint: 'article-journal',
   book: 'book',
   inbook: 'chapter',
   incollection: 'chapter',
@@ -40,6 +45,30 @@ const TYPE_FROM_CSL = {
   article: 'article',
 }
 
+// A stored publication with no kind of its own takes it from where it appeared.
+const KIND_FROM_VENUE = {
+  journal: 'article',
+  conference: 'paper',
+  book: 'book',
+  preprint: 'preprint',
+  thesis: 'thesis',
+  report: 'report',
+}
+
+// The citation types whose venue published the work, so the venue's name is the publisher's.
+// For the others it names what the work appeared in: a journal, proceedings or a book.
+const PUBLISHED_BY_VENUE = new Set(['book', 'thesis', 'report'])
+
+// The words that start a family name rather than end a given one: "Ludwig van Beethoven".
+const PARTICLES = new Set([
+  'van', 'von', 'de', 'der', 'den', 'del', 'della', 'di', 'da', 'du', 'dos', 'das', 'do', 'la',
+  'le', 'ten', 'ter', 'bin', 'ibn', 'al', 'el',
+])
+
+// A field's words: a string trimmed, a number as written, anything else none.
+const text = (value) =>
+  typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : ''
+
 /**
  * Map a Scholar entry type to a CSL-JSON type.
  *
@@ -63,12 +92,13 @@ export function unmapType(cslType) {
 }
 
 /**
- * Convert a Scholar publication object to a CSL-JSON item.
+ * Convert a publication to a CSL-JSON item, the shape @citestyle/* formats.
  *
- * Scholar uses BibTeX-style field names (`authors`, `journal`, `year`).
- * Citestyle expects CSL-JSON (`author`, `container-title`, `issued`).
+ * It reads a publication record as stored (`@std/publication`: each author's `name`, where it
+ * appeared in `venue`, its `date`), Scholar's BibTeX-style objects (`authors`, `journal`,
+ * `year`), and CSL-JSON (`author`, `container-title`, `issued`), which it passes through.
  *
- * @param {Object} pub - Scholar publication object
+ * @param {Object} pub - A publication record, a Scholar publication object or a CSL-JSON item
  * @returns {Object} CSL-JSON item
  */
 export function toCslJson(pub) {
@@ -80,52 +110,58 @@ export function toCslJson(pub) {
     return { id: pub.id || pub.citationKey || 'unknown', ...pub }
   }
 
+  // A stored record says where the work appeared in `venue`, and a record with no kind of its
+  // own takes it from there.
+  const venue = pub.venue && typeof pub.venue === 'object' ? pub.venue : {}
   const item = {
-    id: pub.id || pub.citationKey || 'unknown',
-    type: mapType(pub.type),
+    id: pub.id || pub.citationKey || pub.$name || 'unknown',
+    type: mapType(pub.type || KIND_FROM_VENUE[venue.type]),
   }
 
-  // Authors — Scholar uses `authors` (array), CSL-JSON uses `author`
-  if (pub.authors?.length) {
-    item.author = pub.authors.map(normalizeName)
-  } else if (pub.author) {
-    // Already CSL-JSON shape
-    item.author = Array.isArray(pub.author)
-      ? pub.author.map(normalizeName)
-      : undefined
-  }
+  // Authors — Scholar's `authors` and a stored record's (`{ name }`), or CSL-JSON's `author`
+  const authors = names(pub.authors?.length ? pub.authors : pub.author)
+  if (authors.length) item.author = authors
 
   // Editors
-  if (pub.editors?.length) {
-    item.editor = pub.editors.map(normalizeName)
-  }
+  const editors = names(pub.editors)
+  if (editors.length) item.editor = editors
 
   // Title
   if (pub.title) item.title = pub.title
 
-  // Container title — Scholar uses `journal` or `bookTitle`
-  const container = pub.journal || pub.bookTitle || pub.containerTitle
+  // Where it appeared. Scholar's `journal` or `bookTitle` is the container; a stored record's
+  // venue is the publisher of a book, a thesis or a report, and otherwise what it appeared in.
+  const venueName = text(venue.name)
+  const publishedByVenue = PUBLISHED_BY_VENUE.has(item.type)
+  const container =
+    pub.journal || pub.bookTitle || pub.containerTitle || (publishedByVenue ? '' : venueName)
   if (container) item['container-title'] = container
 
-  // Date — Scholar uses `year` (number), CSL-JSON uses `issued`
+  // Date — Scholar's `year`, or a date as written: 2024, 2024-03 or 2024-03-15
   if (pub.year) {
     item.issued = { 'date-parts': [[Number(pub.year)]] }
   } else if (pub.date) {
-    // Try to parse an ISO date string
-    const parts = String(pub.date).split('-').map(Number)
-    item.issued = { 'date-parts': [parts.filter((n) => !isNaN(n))] }
+    const written = pub.date instanceof Date ? pub.date.toISOString() : String(pub.date)
+    const [, year, month, day] = /^\s*(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/.exec(written) || []
+    if (year) item.issued = { 'date-parts': [[year, month, day].filter(Boolean).map(Number)] }
   }
 
-  // Standard fields
-  if (pub.volume) item.volume = String(pub.volume)
-  if (pub.issue) item.issue = String(pub.issue)
-  if (pub.pages) item.page = pub.pages.replace('–', '-')
+  // Standard fields, at the top level or in a stored record's venue
+  const volume = text(pub.volume) || text(venue.volume)
+  if (volume) item.volume = volume
+  const issue = text(pub.issue) || text(venue.issue)
+  if (issue) item.issue = issue
+  const pages = text(pub.pages) || text(venue.pages)
+  if (pages) item.page = pages.replace(/–/g, '-')
   if (pub.page) item.page = pub.page
-  if (pub.doi) item.DOI = pub.doi.replace(/^https?:\/\/doi\.org\//, '')
+  // A DOI as itself, from an address or a `doi:` prefix
+  const doi = text(pub.doi)
+  if (doi) item.DOI = doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '')
   if (pub.DOI) item.DOI = pub.DOI
   if (pub.url) item.URL = pub.url
   if (pub.URL) item.URL = pub.URL
-  if (pub.publisher) item.publisher = pub.publisher
+  const publisher = pub.publisher || text(venue.publisher) || (publishedByVenue ? venueName : '')
+  if (publisher) item.publisher = publisher
   if (pub.isbn) item.ISBN = pub.isbn
   if (pub.issn) item.ISSN = pub.issn
   if (pub.abstract) item.abstract = pub.abstract
@@ -205,30 +241,48 @@ export function fromCslJson(item) {
   return pub
 }
 
+/** A list of names as CSL-JSON takes them, leaving out any that is empty. */
+function names(list) {
+  return Array.isArray(list) ? list.map(normalizeName).filter(Boolean) : []
+}
+
 /**
- * Normalize a name object — ensures {family, given} shape.
- * Handles strings, objects with various key patterns.
+ * Normalize a name to CSL-JSON's `{ family, given }`: a name as written ("John Smith",
+ * "Smith, John"), a stored record's author (`{ name }`), or an object with its parts.
  *
  * @param {Object|string} name
- * @returns {{ family: string, given: string, suffix?: string }}
+ * @returns {{ family: string, given: string, suffix?: string } | null} null for an empty name
  */
 function normalizeName(name) {
-  if (typeof name === 'string') {
-    // "Last, First" or "First Last"
-    if (name.includes(',')) {
-      const [family, given] = name.split(',').map((s) => s.trim())
-      return { family, given }
-    }
-    const parts = name.trim().split(/\s+/)
-    return {
-      family: parts[parts.length - 1],
-      given: parts.slice(0, -1).join(' '),
-    }
-  }
+  if (typeof name === 'string') return parseName(name)
+  if (!name || typeof name !== 'object') return null
 
+  const family = name.family || name.lastName || ''
+  const given = name.given || name.firstName || ''
+  if (!family && !given && typeof name.name === 'string') return parseName(name.name)
+  if (!family && !given && !name.literal) return null
   return {
-    family: name.family || name.lastName || '',
-    given: name.given || name.firstName || '',
+    family,
+    given,
     ...(name.suffix ? { suffix: name.suffix } : {}),
+    ...(name.literal ? { literal: name.literal } : {}),
   }
+}
+
+/**
+ * A name as written, in its parts: "Smith, John" and "Smith, John, Jr." by their commas, and
+ * "John Smith" by its last word, with the particles before it ("Ludwig van Beethoven").
+ */
+function parseName(written) {
+  const name = written.replace(/\s+/g, ' ').trim()
+  if (!name) return null
+  if (name.includes(',')) {
+    const [family, given = '', suffix] = name.split(',').map((part) => part.trim())
+    return { family, given, ...(suffix ? { suffix } : {}) }
+  }
+  const words = name.split(' ')
+  if (words.length === 1) return { family: words[0], given: '' }
+  let start = words.length - 1
+  while (start > 1 && PARTICLES.has(words[start - 1].toLowerCase())) start--
+  return { family: words.slice(start).join(' '), given: words.slice(0, start).join(' ') }
 }
