@@ -388,9 +388,10 @@ A name ends with its family name, particles included ("Sarah van der Berg" is fa
 Berg"), unless a comma comes first ("Chen, Sarah"). The venue's name is the publisher of a book, a
 thesis or a report, and what the work appeared in for the others. The whole date goes to the style,
 which prints as much of it as it uses: APA gives a journal article its year, MLA and IEEE its month
-too. The language goes to the style as the work's language. MLA and Chicago capitalize English
-titles in headline style, so a style needs the language to tell an English title from one it should
-leave as written. Only the record can tell it: a page's language is not the work's.
+too. The language goes to the style as the work's language. A style that capitalizes English titles
+in headline style, as MLA and Chicago do, and APA and Vancouver a journal's name, leaves the titles
+of a work in another language as written, whatever locale pack it prints with. Only the record can
+say which language a work is in: a page's language is not the work's.
 
 **Scholar's own shape**, with BibTeX's field names:
 

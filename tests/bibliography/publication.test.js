@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { toCslJson, fromCslJson } from '../../src/bibliography/normalize.js'
 import { formatReference } from '../../src/bibliography/formatters/index.js'
 import apa from '../../src/styles/apa.js'
+import chicago from '../../src/styles/chicago.js'
+import mla from '../../src/styles/mla.js'
+import vancouver from '../../src/styles/vancouver.js'
+import fr from '@citestyle/locales/fr-FR'
 
 // A publication record as a section receives it (`@std/publication`): each author by name, where
 // the work appeared in `venue`, its date as written. Scholar formats it as it is, so a foundation
@@ -70,6 +74,44 @@ describe('a publication record as stored', () => {
     expect(toCslJson(paper)).not.toHaveProperty('language')
     expect(toCslJson({ title: 'Untitled', language: '' })).not.toHaveProperty('language')
     expect(fromCslJson(toCslJson({ title: 'Le régulateur et la ville', language: 'fr' })).language).toBe('fr')
+  })
+
+  // MLA and Chicago write an English title in headline style, and APA and Vancouver a journal's
+  // name. A work in another language keeps both as written (CSL 1.0.2, Non-English Items).
+  it('keeps the titles of a work in another language as written', () => {
+    const french = {
+      type: 'article',
+      title: 'Le régulateur et la ville : horloges publiques et autorité municipale',
+      language: 'fr',
+      authors: [{ name: 'Anne Tremblay' }],
+      venue: { name: 'Revue des temps urbains', type: 'journal', volume: '9', pages: '33–58' },
+      date: '2018',
+    }
+    for (const style of [mla, chicago, apa, vancouver]) {
+      // The engine makes a space before : ; ? ! a narrow no-break one (U+202F), in any language,
+      // so compare the words.
+      const text = formatReference(french, { style }).text.replace(/\u202f/g, ' ')
+      expect(text).toContain('Le régulateur et la ville : horloges publiques et autorité municipale')
+      expect(text).toContain('Revue des temps urbains')
+    }
+  })
+
+  // The locale pack gives the style its words; it never decides what language a work is in.
+  it('cases an English title as the style asks, saying so or not, whatever pack it prints with', () => {
+    const english = {
+      type: 'article',
+      title: 'The regulator and the city: public clocks and municipal authority',
+      authors: [{ name: 'Anne Tremblay' }],
+      venue: { name: 'Journal of urban time', type: 'journal' },
+      date: '2018',
+    }
+    for (const record of [english, { ...english, language: 'en' }]) {
+      for (const locale of [undefined, fr]) {
+        expect(formatReference(record, { style: mla, locale }).text).toContain(
+          'The Regulator and the City: Public Clocks and Municipal Authority'
+        )
+      }
+    }
   })
 
   it('reads its date as written, to the year, the month or the day', () => {
