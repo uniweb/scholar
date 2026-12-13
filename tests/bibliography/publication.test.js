@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toCslJson } from '../../src/bibliography/normalize.js'
+import { toCslJson, fromCslJson } from '../../src/bibliography/normalize.js'
 import { formatReference } from '../../src/bibliography/formatters/index.js'
 import apa from '../../src/styles/apa.js'
 
@@ -62,6 +62,14 @@ describe('a publication record as stored', () => {
   it('reads the volume, issue and pages from its venue', () => {
     const item = toCslJson({ type: 'article', venue: { name: 'J', volume: 12, issue: '3', pages: '211–228' } })
     expect(item).toMatchObject({ volume: '12', issue: '3', page: '211-228' })
+  })
+
+  it('gives the style the language the work is written in, when it says one', () => {
+    expect(toCslJson({ title: 'Le régulateur et la ville', language: 'fr' }).language).toBe('fr')
+    expect(toCslJson({ title: 'Le régulateur et la ville', language: ' fr-CA ' }).language).toBe('fr-CA')
+    expect(toCslJson(paper)).not.toHaveProperty('language')
+    expect(toCslJson({ title: 'Untitled', language: '' })).not.toHaveProperty('language')
+    expect(fromCslJson(toCslJson({ title: 'Le régulateur et la ville', language: 'fr' })).language).toBe('fr')
   })
 
   it('reads its date as written, to the year, the month or the day', () => {

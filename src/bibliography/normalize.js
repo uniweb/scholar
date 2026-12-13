@@ -126,8 +126,11 @@ export function toCslJson(pub) {
   const editors = names(pub.editors)
   if (editors.length) item.editor = editors
 
-  // Title
+  // Title, and the language the work is written in, so a style that writes English titles in
+  // headline case, as MLA and Chicago do, can leave a title in another language as written.
   if (pub.title) item.title = pub.title
+  const language = text(pub.language)
+  if (language) item.language = language
 
   // Where it appeared. Scholar's `journal` or `bookTitle` is the container; a stored record's
   // venue is the publisher of a book, a thesis or a report, and otherwise what it appeared in.
@@ -209,8 +212,9 @@ export function fromCslJson(item) {
     }))
   }
 
-  // Title
+  // Title, and the language the work is written in
   if (item.title) pub.title = item.title
+  if (item.language) pub.language = item.language
 
   // Container title → journal or bookTitle
   if (item['container-title']) {

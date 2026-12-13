@@ -366,6 +366,7 @@ by `name`, where the work appeared in `venue`, and its kind in `type`, else the 
 ```js
 {
   title: 'Measuring recovery after stroke',
+  language: 'en',             // the language the work is written in: en, fr, pt-BR
   type: 'paper',              // article, paper, poster, chapter, preprint, book, thesis, report
   authors: [{ name: 'Ethan Miller' }, { name: 'Ana Costa' }],
   venue: {
@@ -387,7 +388,9 @@ A name ends with its family name, particles included ("Sarah van der Berg" is fa
 Berg"), unless a comma comes first ("Chen, Sarah"). The venue's name is the publisher of a book, a
 thesis or a report, and what the work appeared in for the others. The whole date goes to the style,
 which prints as much of it as it uses: APA gives a journal article its year, MLA and IEEE its month
-too.
+too. The language goes to the style as the work's language. MLA and Chicago capitalize English
+titles in headline style, so a style needs the language to tell an English title from one it should
+leave as written. Only the record can tell it: a page's language is not the work's.
 
 **Scholar's own shape**, with BibTeX's field names:
 
