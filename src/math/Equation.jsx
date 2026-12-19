@@ -44,16 +44,12 @@ export const EquationContext = React.createContext(null)
  */
 export function EquationProvider({ children, startNumber = 1 }) {
   const [equations, setEquations] = React.useState(new Map())
-  const counterRef = React.useRef(startNumber)
 
+  // The number comes from how many are registered, never from a counter: React runs a state updater
+  // twice in development, so a counter numbered two equations 1 and 4 under `uniweb dev`.
   const register = React.useCallback((id) => {
-    setEquations((prev) => {
-      if (prev.has(id)) return prev
-      const next = new Map(prev)
-      next.set(id, counterRef.current++)
-      return next
-    })
-  }, [])
+    setEquations((prev) => (prev.has(id) ? prev : new Map(prev).set(id, startNumber + prev.size)))
+  }, [startNumber])
 
   const getNumber = React.useCallback(
     (id) => equations.get(id),

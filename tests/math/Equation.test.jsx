@@ -37,6 +37,22 @@ describe('<Equation>', () => {
     expect(container.querySelector('#einstein')).toBeTruthy()
   })
 
+  it('⛔ numbers 1, 2 from the start it is given in strict mode, as `uniweb dev` renders', () => {
+    const numbersIn = (props) => {
+      const { container } = render(
+        <React.StrictMode>
+          <EquationProvider {...props}>
+            <Equation id="one" mathml={MATHML} />
+            <Equation id="two" mathml={MATHML} />
+          </EquationProvider>
+        </React.StrictMode>,
+      )
+      return [...container.querySelectorAll('span')].map((span) => span.textContent)
+    }
+    expect(numbersIn({})).toEqual(['(1)', '(2)'])
+    expect(numbersIn({ startNumber: 5 })).toEqual(['(5)', '(6)'])
+  })
+
   it('assigns sequential numbers within a provider', () => {
     const { container } = render(
       <EquationProvider>
