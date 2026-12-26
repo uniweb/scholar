@@ -95,7 +95,8 @@ export function unmapType(cslType) {
  * Convert a publication to a CSL-JSON item, the shape @citestyle/* formats.
  *
  * It reads a publication record as stored (`@std/publication`: each author's `name`, where it
- * appeared in `venue`, its `date`), Scholar's BibTeX-style objects (`authors`, `journal`,
+ * appeared in `venue`, its `date`), the card of an academic one (`@academic/publication`: each author
+ * a name, where it appeared in `published_in`), Scholar's BibTeX-style objects (`authors`, `journal`,
  * `year`), and CSL-JSON (`author`, `container-title`, `issued`), which it passes through.
  *
  * @param {Object} pub - A publication record, a Scholar publication object or a CSL-JSON item
@@ -133,8 +134,9 @@ export function toCslJson(pub) {
   if (language) item.language = language
 
   // Where it appeared. Scholar's `journal` or `bookTitle` is the container; a stored record's
-  // venue is the publisher of a book, a thesis or a report, and otherwise what it appeared in.
-  const venueName = text(venue.name)
+  // venue, or an academic one's `published_in`, is the publisher of a book, a thesis or a report,
+  // and otherwise what it appeared in.
+  const venueName = text(venue.name) || text(pub.published_in)
   const publishedByVenue = PUBLISHED_BY_VENUE.has(item.type)
   const container =
     pub.journal || pub.bookTitle || pub.containerTitle || (publishedByVenue ? '' : venueName)

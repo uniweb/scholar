@@ -384,6 +384,11 @@ by `name`, where the work appeared in `venue`, and its kind in `type`, else the 
 }
 ```
 
+An `@academic/publication` is read the same way, from its brief alone, which is all that a link to one
+carries: each author a name (`authors: ['Ethan Miller', 'Ana Costa']`), where the work appeared in
+`published_in`, and its `volume`, `issue`, `pages` and `publisher` beside them. So a page that lists
+publications by reference formats each from its link: `formatReference(row.publication.brief, { style: apa })`.
+
 A name ends with its family name, particles included ("Sarah van der Berg" is family name "van der
 Berg"), unless a comma comes first ("Chen, Sarah"). The venue's name is the publisher of a book, a
 thesis or a report, and what the work appeared in for the others. The whole date goes to the style,

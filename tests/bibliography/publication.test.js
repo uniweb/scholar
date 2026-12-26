@@ -159,3 +159,33 @@ describe('scholar’s own shape', () => {
     expect(formatReference(pub, { style: apa }).text).toBe('Smith, J. (2024). A Study. Journal.')
   })
 })
+
+// What a link to an `@academic/publication` carries: its brief, each author a name.
+describe("an academic publication's card", () => {
+  const card = {
+    title: 'Deep learning',
+    authors: ['Yann LeCun', 'Yoshua Bengio', 'Geoffrey Hinton'],
+    date: '2015-05',
+    type: 'article',
+    published_in: 'Nature',
+    volume: '521',
+    issue: '7553',
+    pages: '436-444',
+    doi: '10.1038/nature14539',
+    language: 'en',
+  }
+
+  it('is a full reference by itself', () => {
+    expect(formatReference(card, { style: apa }).text).toBe(
+      'LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444. https://doi.org/10.1038/nature14539'
+    )
+  })
+
+  it('gives a book its publisher, and a chapter the book it is in', () => {
+    const book = toCslJson({ title: 'Tides', authors: ['Ana Costa'], type: 'book', publisher: 'Academic Press' })
+    expect(book).toMatchObject({ type: 'book', publisher: 'Academic Press', author: [{ family: 'Costa', given: 'Ana' }] })
+    expect(book['container-title']).toBeUndefined()
+    const chapter = toCslJson({ title: 'Harbours', type: 'chapter', published_in: 'Tides', publisher: 'Academic Press' })
+    expect(chapter).toMatchObject({ type: 'chapter', 'container-title': 'Tides', publisher: 'Academic Press' })
+  })
+})
