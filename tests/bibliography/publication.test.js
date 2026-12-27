@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCslJson, fromCslJson } from '../../src/bibliography/normalize.js'
+import { exportBibtex, parseBibtex } from '../../src/bibliography/index.js'
 import { formatReference } from '../../src/bibliography/formatters/index.js'
 import apa from '../../src/styles/apa.js'
 import chicago from '../../src/styles/chicago.js'
@@ -145,6 +146,22 @@ describe('a name as written', () => {
   it('is a family name alone when it is one word, and left out when empty', () => {
     expect(author('Plato')).toEqual([{ family: 'Plato', given: '' }])
     expect(toCslJson({ authors: [{ name: '  ' }, { name: 'Ana Costa' }] }).author).toEqual([{ family: 'Costa', given: 'Ana' }])
+  })
+
+  // Nothing in "World Health Organization" says it isn't a person called Organization.
+  it('is a group’s, whole, when it ends with a comma', () => {
+    expect(author('World Health Organization,')).toEqual([{ literal: 'World Health Organization' }])
+    expect(author('University of California, Los Angeles,')).toEqual([{ literal: 'University of California, Los Angeles' }])
+    expect(author(' , ')).toBeUndefined()
+    const report = { type: 'report', title: 'A report', authors: ['World Health Organization,', 'García Márquez, Gabriel'], publisher: 'WHO', date: '2020' }
+    expect(formatReference(report, { style: apa }).text).toBe('World Health Organization, & García Márquez, G. (2020). A report. WHO.')
+  })
+
+  it('keeps a group a group through BibTeX and scholar’s own shape', () => {
+    const bibtex = exportBibtex({ title: 'A report', authors: ['World Health Organization,', 'Ana Costa'], date: '2020' })
+    expect(bibtex).toContain('author = {{World Health Organization} and Costa, Ana}')
+    const [entry] = parseBibtex(bibtex)
+    expect(toCslJson(fromCslJson(entry)).author).toEqual([expect.objectContaining({ literal: 'World Health Organization' }), { family: 'Costa', given: 'Ana' }])
   })
 
   it('cites a book’s author with the particle first', () => {

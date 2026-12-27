@@ -65,4 +65,17 @@ describe('AuthorList', () => {
     expect(render(<AuthorList authors={authors} style={apa} />).container.textContent).toBe(byName)
     expect(byName).toContain('&')
   })
+
+  it('takes a record’s authors as it holds them: names in either order, a group, and `{ name }`', () => {
+    const shown = (authors) => {
+      const { container, unmount } = render(<AuthorList authors={authors} style="apa" />)
+      const { textContent } = container
+      unmount()
+      return textContent
+    }
+    expect(shown(['Yann LeCun', 'García Márquez, Gabriel', 'World Health Organization,'])).toBe('LeCun, Yann, Gabriel García Márquez, & World Health Organization')
+    expect(shown([{ name: 'Ethan Miller' }, { name: 'Ana Costa' }])).toBe('Miller, Ethan & Ana Costa')
+    expect(shown([{ literal: 'World Health Organization' }, { family: 'Smith', given: 'John' }])).toBe('World Health Organization & John Smith')
+    expect(shown([{ name: ' ' }])).toBe('')
+  })
 })

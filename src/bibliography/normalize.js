@@ -203,6 +203,7 @@ export function fromCslJson(item) {
       family: a.family || '',
       given: a.given || '',
       ...(a.suffix ? { suffix: a.suffix } : {}),
+      ...(a.literal ? { literal: a.literal } : {}),
     }))
   }
 
@@ -211,6 +212,7 @@ export function fromCslJson(item) {
     pub.editors = item.editor.map((a) => ({
       family: a.family || '',
       given: a.given || '',
+      ...(a.literal ? { literal: a.literal } : {}),
     }))
   }
 
@@ -253,13 +255,14 @@ function names(list) {
 }
 
 /**
- * Normalize a name to CSL-JSON's `{ family, given }`: a name as written ("John Smith",
- * "Smith, John"), a stored record's author (`{ name }`), or an object with its parts.
+ * Normalize a name to CSL-JSON's `{ family, given }`, or `{ literal }` for a group's: a name as
+ * written ("John Smith", "Smith, John", "World Health Organization,"), a stored record's author
+ * (`{ name }`), or an object with its parts.
  *
  * @param {Object|string} name
- * @returns {{ family: string, given: string, suffix?: string } | null} null for an empty name
+ * @returns {{ family?: string, given?: string, suffix?: string, literal?: string } | null} null for an empty name
  */
-function normalizeName(name) {
+export function normalizeName(name) {
   if (typeof name === 'string') return parseName(name)
   if (!name || typeof name !== 'object') return null
 
@@ -278,10 +281,17 @@ function normalizeName(name) {
 /**
  * A name as written, in its parts: "Smith, John" and "Smith, John, Jr." by their commas, and
  * "John Smith" by its last word, with the particles before it ("Ludwig van Beethoven").
+ *
+ * A comma at the end says the name is a group's, whole: "World Health Organization,". Nothing else in
+ * it tells a group from a person, and EndNote has people write one so.
  */
 function parseName(written) {
   const name = written.replace(/\s+/g, ' ').trim()
   if (!name) return null
+  if (name.endsWith(',')) {
+    const group = name.slice(0, -1).trim()
+    return group ? { literal: group } : null
+  }
   if (name.includes(',')) {
     const [family, given = '', suffix] = name.split(',').map((part) => part.trim())
     return { family, given, ...(suffix ? { suffix } : {}) }

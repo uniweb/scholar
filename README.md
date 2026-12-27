@@ -302,13 +302,12 @@ Formatted author names with optional ORCID links.
 ```jsx
 import { AuthorList } from '@uniweb/scholar/components'
 
-<AuthorList
-  authors={[
-    { family: 'Smith', given: 'John', orcid: '0000-0001-2345-6789' }
-  ]}
-  style="apa"
-/>
+<AuthorList authors={publication.authors} style="apa" />
 ```
+
+`authors` is a publication record's, each a name or `{ name }`, or a list of names in their parts:
+`{ family: 'Smith', given: 'John', orcid: '0000-0001-2345-6789' }`. It reads a name
+[as a citation does](#what-a-reference-can-be), so a list written in both orders shows in one.
 
 `style` says how the names are written, as `apa`, `mla` or `chicago` does, by its name or as the
 style itself.
@@ -390,7 +389,8 @@ carries: each author a name (`authors: ['Ethan Miller', 'Ana Costa']`), where th
 publications by reference formats each from its link: `formatReference(row.publication.brief, { style: apa })`.
 
 A name ends with its family name, particles included ("Sarah van der Berg" is family name "van der
-Berg"), unless a comma comes first ("Chen, Sarah"). The venue's name is the publisher of a book, a
+Berg"), unless a comma comes first ("Chen, Sarah"). A comma at the end keeps a group's name whole ("World
+Health Organization,"), which would otherwise be cited as a person's: "Organization, W. H." The venue's name is the publisher of a book, a
 thesis or a report, and what the work appeared in for the others. The whole date goes to the style,
 which prints as much of it as it uses: APA gives a journal article its year, MLA and IEEE its month
 too. The language goes to the style as the work's language. A style that capitalizes English titles

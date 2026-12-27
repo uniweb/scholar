@@ -2,22 +2,32 @@
  * AuthorList Component
  *
  * Renders a formatted list of authors with optional ORCID links.
- * Works with both Scholar-shaped author objects and CSL-JSON name objects.
+ * Takes the authors of a publication record as it holds them, each a name or `{ name }`, as well as
+ * Scholar-shaped author objects and CSL-JSON name objects.
  *
  * @module @uniweb/scholar/components/AuthorList
  */
 
 import React from 'react'
+import { normalizeName } from '../bibliography/normalize.js'
+
+/** Each author as its parts, as a citation reads it, with its ORCID iD where it has one. */
+function peopleOf(authors) {
+  return authors.flatMap((author) => {
+    const name = normalizeName(author)
+    return name ? [{ ...name, orcid: author.orcid }] : []
+  })
+}
 
 /**
  * Format a single author name for display.
  *
- * @param {{ family: string, given?: string, suffix?: string }} author
+ * @param {{ family?: string, given?: string, suffix?: string, literal?: string }} author
  * @param {boolean} invertFirst - Show as "Last, First" (true) or "First Last" (false)
  * @returns {string}
  */
 function formatName(author, invertFirst = false) {
-  if (typeof author === 'string') return author
+  if (author.literal) return author.literal
 
   const family = author.family || ''
   const given = author.given || ''
@@ -65,7 +75,7 @@ function formatAuthorsText(authors, { style: given = 'apa' } = {}) {
  * AuthorList - Formatted author names with optional ORCID links
  *
  * @param {Object} props
- * @param {Array|string} props.authors - Authors array or string
+ * @param {Array|string} props.authors - A list of authors, or one text shown as it is
  * @param {string|Object} [props.style='apa'] - How names are written: a style's name ('apa',
  *   'mla', 'chicago'), or the style itself
  * @param {boolean} [props.showOrcid=true] - Show ORCID links if available
@@ -76,7 +86,7 @@ function formatAuthorsText(authors, { style: given = 'apa' } = {}) {
  * <AuthorList authors={[{ family: 'Smith', given: 'John', orcid: '0000-0001-2345-6789' }]} />
  */
 export function AuthorList({
-  authors,
+  authors: written,
   style: given = 'apa',
   showOrcid = true,
   separator = ', ',
@@ -86,15 +96,16 @@ export function AuthorList({
   const style = typeof given === 'string' ? given : given?.name
 
   // String authors — just display
-  if (typeof authors === 'string') {
+  if (typeof written === 'string') {
     return (
       <span className={className} {...props}>
-        {authors}
+        {written}
       </span>
     )
   }
 
-  if (!authors?.length) return null
+  const authors = Array.isArray(written) ? peopleOf(written) : []
+  if (!authors.length) return null
 
   // If no ORCID to show, use simple formatted string
   const hasOrcid = showOrcid && authors.some((a) => a.orcid)
